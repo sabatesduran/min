@@ -49,9 +49,6 @@ export function preferencesValidForDocument(
     ...preferences,
     mePersonId: null,
     followingPersonId,
-    filter: preferences.filter === 'mine' ? 'all' : preferences.filter,
-    liveMode: preferences.liveMode === 'mine' ? 'off' : preferences.liveMode,
-    reminderMode: preferences.reminderMode === 'mine' ? 'off' : preferences.reminderMode,
-    reminderMinutes: preferences.reminderMode === 'mine' ? null : preferences.reminderMinutes,
+    filter: 'all',
   });
 }
