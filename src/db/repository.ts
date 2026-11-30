@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { unifyPreferences } from '@/domain/preferences';
 
 import { contentHash } from '@/domain/canonical';
 import type {
@@ -315,7 +316,7 @@ export async function getDocumentPreferences(db: SQLiteDatabase, documentId: str
       reminderMinutes: null,
     };
   }
-  return {
+  return unifyPreferences({
     documentId,
     mePersonId: row.me_person_id,
     filter: row.filter,
@@ -326,7 +327,20 @@ export async function getDocumentPreferences(db: SQLiteDatabase, documentId: str
     reminderMode: row.reminder_mode,
     reminderIncludeCommon: Boolean(row.reminder_include_common),
     reminderMinutes: row.reminder_minutes,
-  };
+  });
+}
+
+/** Documents with reminders already scheduled under a scope that differs from the unified one. */
+export async function listDocumentsWithOutdatedReminderScope(db: SQLiteDatabase): Promise<string[]> {
+  const rows = await db.getAllAsync<{ document_id: string }>(`
+    SELECT document_id FROM document_preferences
+    WHERE reminder_mode != 'off'
+      AND EXISTS (SELECT 1 FROM notification_jobs WHERE notification_jobs.document_id = document_preferences.document_id)
+      AND (
+      reminder_mode != CASE WHEN me_person_id IS NULL THEN 'all' ELSE 'mine' END
+      OR (me_person_id IS NOT NULL AND reminder_include_common != include_common)
+    )`);
+  return rows.map((row) => row.document_id);
 }
 
 export async function saveDocumentPreferences(db: SQLiteDatabase, preferences: DocumentPreferences): Promise<void> {

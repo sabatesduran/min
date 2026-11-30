@@ -56,4 +56,15 @@ describe('avisos locals', () => {
       reminderMinutes: null,
     });
   });
+
+  it('manté els avisos i l’activitat per a totes les tasques si la persona treu la seva identitat', () => {
+    const preferences = makePreferences({ mePersonId: null, filter: 'mine', liveMode: 'mine', reminderMode: 'mine', reminderMinutes: 15 });
+
+    expect(preferencesValidForDocument(makeDocument(), preferences)).toMatchObject({
+      filter: 'all',
+      liveMode: 'all',
+      reminderMode: 'all',
+      reminderMinutes: 15,
+    });
+  });
 });

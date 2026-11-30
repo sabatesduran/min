@@ -24,10 +24,6 @@ export default function EntryScreen() {
           router.replace('/welcome');
           return;
         }
-        if (launchSelection.kind === 'choose') {
-          router.replace({ pathname: '/active-selector', params: { required: '1', suggested: launchSelection.suggestedDocumentId } });
-          return;
-        }
         if (launchSelection.kind === 'open') {
           if (launchSelection.documentId !== selectedDocumentId) await selectDocument(launchSelection.documentId);
           router.replace('/(tabs)');

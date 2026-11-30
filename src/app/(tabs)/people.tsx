@@ -51,12 +51,12 @@ export default function PeopleScreen() {
             <MinText variant="label">Tu ets {me.name}</MinText>
             <MinText variant="metadata" style={{ color: colors.secondary }}>Els filtres i avisos personals fan servir aquesta identitat.</MinText>
           </View>
-          <Button label="Canvia" variant="quiet" onPress={() => router.push('/active-selector?mode=person')} />
+          <Button label="Canvia" variant="quiet" onPress={() => router.push('/person-picker')} />
         </Card>
       ) : (
         <Card style={[styles.identity, largeText ? styles.stackedRow : {}, { backgroundColor: colors.lilac }]}>
           <View style={styles.identityText}><MinText variant="label">{ca.people.noIdentity}</MinText></View>
-          {document.people.length ? <Button label={ca.people.choose} variant="quiet" onPress={() => router.push('/active-selector?mode=person')} /> : null}
+          {document.people.length ? <Button label={ca.people.choose} variant="quiet" onPress={() => router.push('/person-picker')} /> : null}
         </Card>
       )}
       {document.teams.length || editable ? (
