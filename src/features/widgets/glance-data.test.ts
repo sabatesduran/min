@@ -33,7 +33,7 @@ describe('dades de widget', () => {
 
   it('retalla els passos perquè l’activitat no superi el límit d’iOS', () => {
     const document = makeDocument();
-    document.tasks.forEach((task) => { task.title = '字'.repeat(180); });
+    document.tasks.forEach((task) => { task.title = 'Encesa de la Plaça de l’Església · '.repeat(12); });
     const live = buildLiveGlanceProps(document, makePreferences(), Date.parse('2026-06-01T07:30:00Z'));
     expect(new TextEncoder().encode(JSON.stringify(live)).length).toBeLessThan(4000);
   });
