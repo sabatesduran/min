@@ -1,24 +1,73 @@
-import { useState } from 'react';
-import { Alert, Linking, Platform, StyleSheet, Switch, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, AppState, Linking, Platform, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 
 import type { DocumentPreferences } from '@/domain/models';
 import { useAppData } from '@/features/app-data/app-data-provider';
+import {
+  getNotificationPermissionState,
+  getScheduledDocumentNotificationCount,
+  type NotificationPermissionState,
+  scheduleDocumentNotifications,
+} from '@/features/notifications/scheduler';
 import { nativeWidgetsAvailable } from '@/features/widgets/native-widgets';
 import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
 import { EmptyState } from '@/ui/components/empty-state';
+import { MinIcon } from '@/ui/components/icon';
 import { MinText } from '@/ui/components/min-text';
 import { NavigationHeader } from '@/ui/components/navigation-header';
 import { Screen } from '@/ui/components/screen';
+import { SegmentedControl } from '@/ui/components/segmented-control';
 import { spacing } from '@/ui/tokens';
 import { useMinTheme } from '@/ui/use-min-theme';
+
+const permissionLabels: Record<NotificationPermissionState, string> = {
+  granted: 'Permesos pel sistema',
+  provisional: 'Permesos discretament per iOS',
+  undetermined: 'Encara no s’ha demanat permís',
+  denied: 'Bloquejats als ajustos del sistema',
+  unavailable: 'No disponibles en aquest entorn',
+};
 
 export default function NowPreferencesScreen() {
   const { selected, documentPreferences, updateDocumentPreferences } = useAppData();
   const { colors } = useMinTheme();
+  const db = useSQLiteContext();
   const [working, setWorking] = useState(false);
+  const [permission, setPermission] = useState<NotificationPermissionState | null>(null);
+  const [scheduledCount, setScheduledCount] = useState(0);
   const document = selected?.document;
+  const documentId = document?.documentId;
+
+  const refreshNotificationState = useCallback(async () => {
+    const [nextPermission, nextCount] = await Promise.all([
+      getNotificationPermissionState(),
+      documentId ? getScheduledDocumentNotificationCount(db, documentId) : Promise.resolve(0),
+    ]);
+    setPermission(nextPermission);
+    setScheduledCount(nextCount);
+  }, [db, documentId]);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      getNotificationPermissionState(),
+      documentId ? getScheduledDocumentNotificationCount(db, documentId) : Promise.resolve(0),
+    ]).then(([nextPermission, nextCount]) => {
+      if (!active) return;
+      setPermission(nextPermission);
+      setScheduledCount(nextCount);
+    });
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshNotificationState();
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [db, documentId, refreshNotificationState]);
   const me = document?.people.find((person) => person.id === documentPreferences?.mePersonId);
 
   if (!document || !documentPreferences) {
@@ -30,6 +79,7 @@ export default function NowPreferencesScreen() {
     setWorking(true);
     try {
       await updateDocumentPreferences(patch);
+      await refreshNotificationState();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Torna-ho a provar.';
       Alert.alert('No s’ha pogut actualitzar', message, [
@@ -41,11 +91,6 @@ export default function NowPreferencesScreen() {
     }
   };
 
-  const toggleCommon = (includeCommon: boolean) => void apply({
-    includeCommon,
-    reminderIncludeCommon: includeCommon,
-    liveIncludeCommon: includeCommon,
-  });
   const togglePersonal = (enabled: boolean) => {
     if (enabled && !me) {
       router.push({ pathname: '/person-picker', params: { enable: 'personal' } });
@@ -53,29 +98,32 @@ export default function NowPreferencesScreen() {
     }
     void apply({ filter: enabled ? 'mine' : 'all' });
   };
-  const toggleReminders = (enabled: boolean) => {
-    if (enabled && !me) {
-      router.push({ pathname: '/person-picker', params: { enable: 'reminders' } });
-      return;
+  const reschedule = async () => {
+    if (working) return;
+    setWorking(true);
+    try {
+      const count = await scheduleDocumentNotifications(db, document, documentPreferences);
+      await refreshNotificationState();
+      Alert.alert('Avisos actualitzats', count ? `Hi ha ${count} ${count === 1 ? 'avís programat' : 'avisos programats'}.` : 'No hi ha tasques futures que compleixin el filtre.');
+    } catch (error) {
+      Alert.alert('No s’ha pogut actualitzar', error instanceof Error ? error.message : 'Torna-ho a provar.');
+    } finally {
+      setWorking(false);
     }
-    void apply({
-      reminderMode: enabled ? 'mine' : 'off',
-      reminderMinutes: enabled ? documentPreferences.reminderMinutes ?? 10 : null,
-      reminderIncludeCommon: documentPreferences.includeCommon,
-    });
   };
-  const toggleLive = (enabled: boolean) => {
-    if (enabled && !me) {
-      router.push({ pathname: '/person-picker', params: { enable: 'live' } });
-      return;
-    }
-    void apply({ liveMode: enabled ? 'mine' : 'off', liveIncludeCommon: documentPreferences.includeCommon });
-  };
+
+  const remindersOn = documentPreferences.reminderMode !== 'off';
+  const scope = me
+    ? documentPreferences.includeCommon ? 'les teves tasques i les generals' : 'només les teves tasques'
+    : 'totes les tasques';
+  const permissionColor = permission === 'granted' || permission === 'provisional'
+    ? colors.success
+    : permission === 'denied' ? colors.error : colors.secondary;
 
   return (
     <Screen>
       <NavigationHeader title="La meva vista" mode="close" />
-      <MinText style={[styles.lead, { color: colors.secondary }]}>Configura el filtre d’Ara i quina informació vols rebre d’aquest esdeveniment.</MinText>
+      <MinText style={[styles.lead, { color: colors.secondary }]}>Preferències de {document.event.title}. No afecten cap altre esdeveniment.</MinText>
 
       <View style={styles.section}>
         <MinText variant="label">Qui soc</MinText>
@@ -89,40 +137,70 @@ export default function NowPreferencesScreen() {
       </View>
 
       <View style={styles.section}>
-        <MinText variant="label">Preferències ràpides</MinText>
+        <MinText variant="label">Quines tasques</MinText>
         <QuickSwitch
           label="Només les meves tasques"
-          description="Filtra l’agenda. El que passa ara sempre es mostra."
+          description="Filtra l’agenda d’Ara. El que passa ara mateix sempre es mostra."
           value={documentPreferences.filter === 'mine'}
           disabled={working}
           onValueChange={togglePersonal}
         />
         <QuickSwitch
           label="Inclou tasques generals"
-          description="A la teva vista, als avisos i a l’Activitat en directe."
+          description="Compta les tasques per a tothom com si fossin teves."
           value={documentPreferences.includeCommon}
           disabled={working}
-          onValueChange={toggleCommon}
+          onValueChange={(includeCommon) => void apply({ includeCommon })}
         />
+        <MinText variant="caption" style={{ color: colors.secondary }}>
+          {me ? `Els avisos i l’Activitat en directe segueixen ${scope}.` : 'Fins que no indiquis qui ets, els avisos i l’Activitat en directe segueixen totes les tasques.'}
+        </MinText>
+      </View>
+
+      <View style={styles.section}>
+        <MinText variant="label">Avisos</MinText>
         <QuickSwitch
-          label="Avisos de les meves tasques"
-          description="T’avisa 10 minuts abans, o amb l’antelació que hagis configurat."
-          value={documentPreferences.reminderMode !== 'off'}
+          label="Avisa’m abans de cada tasca"
+          description={`Avisos locals per a ${scope}.`}
+          value={remindersOn}
           disabled={working}
-          onValueChange={toggleReminders}
+          onValueChange={(enabled) => void apply({ reminderMode: enabled ? 'all' : 'off' })}
         />
-        {Platform.OS === 'ios' && nativeWidgetsAvailable() ? (
-          <QuickSwitch
-            label="Activitat en directe"
-            description="Mostra què et toca a la pantalla bloquejada i a la Dynamic Island."
-            value={documentPreferences.liveMode !== 'off'}
-            disabled={working}
-            onValueChange={toggleLive}
-          />
+        {remindersOn ? (
+          <>
+            <SegmentedControl
+              label="Antelació"
+              value={`${documentPreferences.reminderMinutes ?? 10}`}
+              options={[{ value: '5', label: '5 min' }, { value: '10', label: '10 min' }, { value: '15', label: '15 min' }]}
+              onChange={(value) => void apply({ reminderMinutes: Number(value) as 5 | 10 | 15 })}
+            />
+            <Card style={styles.statusCard}>
+              <View style={styles.statusRow}>
+                <MinIcon name="notifications" size={22} color={permissionColor} />
+                <View style={styles.identityText}>
+                  <MinText style={styles.strong}>{permission ? permissionLabels[permission] : 'Comprovant els permisos…'}</MinText>
+                  <MinText variant="metadata" style={{ color: colors.secondary }}>{`${scheduledCount} ${scheduledCount === 1 ? 'avís programat' : 'avisos programats'} ara mateix.`}</MinText>
+                </View>
+              </View>
+              {permission === 'denied' ? <Button label="Obre els ajustos del sistema" variant="quiet" onPress={() => void Linking.openSettings()} /> : null}
+            </Card>
+            <Button label="Reprograma els avisos" icon="notifications" variant="quiet" loading={working} onPress={reschedule} />
+          </>
         ) : null}
       </View>
 
-      <Button label="Més opcions" icon="settings" variant="quiet" onPress={() => router.dismissTo('/(tabs)/settings')} />
+      {Platform.OS === 'ios' && nativeWidgetsAvailable() ? (
+        <View style={styles.section}>
+          <MinText variant="label">Pantalla bloquejada</MinText>
+          <QuickSwitch
+            label="Activitat en directe"
+            description={`Mostra la tasca actual i la següent (${scope}) a la pantalla bloquejada i a la Dynamic Island.`}
+            value={documentPreferences.liveMode !== 'off'}
+            disabled={working}
+            onValueChange={(enabled) => void apply({ liveMode: enabled ? 'all' : 'off' })}
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -156,4 +234,6 @@ const styles = StyleSheet.create({
   switchCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.x4 },
   switchText: { flex: 1, minWidth: 0, gap: spacing.x1 },
   strong: { fontWeight: '600' },
+  statusCard: { gap: spacing.x3 },
+  statusRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.x3 },
 });

@@ -41,10 +41,6 @@ export default function PersonPickerScreen() {
       await updateDocumentPreferences({
         mePersonId,
         filter: mePersonId ? (enable === 'personal' ? 'mine' : documentPreferences?.filter ?? 'all') : 'all',
-        ...(mePersonId && enable === 'reminders'
-          ? { reminderMode: 'mine' as const, reminderMinutes: documentPreferences?.reminderMinutes ?? 10 }
-          : {}),
-        ...(mePersonId && enable === 'live' ? { liveMode: 'mine' as const } : {}),
       });
       if (after === 'now') router.replace('/(tabs)');
       else goBack();

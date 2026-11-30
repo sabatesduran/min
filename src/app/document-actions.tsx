@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 
 import { canEditDocument, documentOriginLabel } from '@/domain/permissions';
 import { useAppData } from '@/features/app-data/app-data-provider';
-import { shareDocumentFile } from '@/features/sharing/export-document';
+import { shareDocumentFile, shareDocumentPdf } from '@/features/sharing/export-document';
 import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
 import { EmptyState } from '@/ui/components/empty-state';
@@ -32,16 +32,17 @@ export default function DocumentActionsScreen() {
   };
   return (
     <Screen>
-      <NavigationHeader title="Gestiona l’esdeveniment" mode="close" />
+      <NavigationHeader title="Accions de l’esdeveniment" mode="close" />
       <Card style={styles.card}>
         <MinText variant="label">{document.event.title}</MinText>
         <MinText variant="metadata" style={{ color: colors.secondary }}>{document.event.organization} · {documentOriginLabel(selected)} · V{document.revision}</MinText>
       </Card>
       <View style={styles.actions}>
-        {editable ? <Button label="Prepara l’esdeveniment" icon="edit" onPress={() => router.push('/editor')} /> : <Button label="Duplica per editar" icon="copy" onPress={duplicate} />}
-        {!demo ? <Button label={selected.favorite ? 'Treu dels preferits' : 'Marca com a preferit'} icon="star" variant="secondary" onPress={() => setFavorite(document.documentId, !selected.favorite)} /> : null}
-        {!demo ? <Button label="Exporta una còpia" icon="download" variant="secondary" onPress={() => shareDocumentFile(document)} /> : null}
+        {editable ? <Button label="Edita l’esdeveniment" icon="edit" onPress={() => router.push('/editor')} /> : <Button label="Duplica per editar" icon="copy" onPress={duplicate} />}
+        {!demo ? <Button label="Comparteix el fitxer" icon="share" variant="secondary" onPress={() => shareDocumentFile(document)} /> : null}
+        <Button label="Comparteix en PDF" icon="file" variant="secondary" onPress={() => shareDocumentPdf(document)} />
         {!demo ? <Button label="Historial de revisions" icon="fileText" variant="secondary" onPress={() => router.push('/revisions')} /> : null}
+        {!demo ? <Button label={selected.favorite ? 'Treu dels preferits' : 'Marca com a preferit'} icon="star" variant="secondary" onPress={() => setFavorite(document.documentId, !selected.favorite)} /> : null}
         {editable ? <Button label="Duplica com a nou" icon="copy" variant="secondary" onPress={duplicate} /> : null}
         <Button label={demo ? 'Surt de la demo' : 'Elimina del dispositiu'} icon={demo ? 'back' : 'trash'} variant="danger" onPress={remove} />
       </View>

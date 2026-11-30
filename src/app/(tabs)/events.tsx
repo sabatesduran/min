@@ -3,7 +3,7 @@ import { Alert, Image, Pressable, StyleSheet, useWindowDimensions, View } from '
 import { router } from 'expo-router';
 
 import { eventStatus, formatDateTime } from '@/domain/time';
-import { documentOriginLabel } from '@/domain/permissions';
+import { canEditDocument, documentOriginLabel } from '@/domain/permissions';
 import { useAppData } from '@/features/app-data/app-data-provider';
 import { pickDocumentUri } from '@/features/sharing/pick-document';
 import { useNow } from '@/features/time/use-now';
@@ -108,7 +108,12 @@ export default function EventsScreen() {
                         {item.favorite ? <MinIcon name="star" size={17} color={colors.brand} /> : null}
                       </View>
                     </View>
-                    <MinText variant="caption" style={{ color: colors.secondary }}>{documentOriginLabel(item)} · V{document.revision}</MinText>
+                    <View style={styles.originRow}>
+                      <MinText variant="caption" style={[styles.badge, { backgroundColor: canEditDocument(item) ? colors.successSoft : colors.surface, color: canEditDocument(item) ? colors.success : colors.secondary }]}>
+                        {canEditDocument(item) ? 'Editable' : 'Només lectura'}
+                      </MinText>
+                      <MinText variant="caption" style={{ color: colors.secondary }}>{documentOriginLabel(item)} · V{document.revision}</MinText>
+                    </View>
                   </Pressable>
                   <View style={styles.manageAction}><IconButton icon="more" label={`Gestiona ${document.event.title}`} onPress={() => manage(document.documentId)} /></View>
                 </Card>
@@ -135,6 +140,7 @@ const styles = StyleSheet.create({
   cardMain: { padding: spacing.x4, paddingRight: 76, gap: spacing.x2 },
   pressed: { opacity: 0.68 },
   cardHead: { gap: spacing.x1 },
+  originRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.x2 },
   manageAction: { position: 'absolute', top: spacing.x3, right: spacing.x3 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.x2 },
   metaStacked: { flexDirection: 'column', alignItems: 'flex-start' },

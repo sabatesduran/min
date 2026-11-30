@@ -177,7 +177,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     async (patch: Partial<DocumentPreferences>) => {
       if (!documentPreferences || !selected) return;
       const next = preferencesValidForDocument(selected.document, { ...documentPreferences, ...patch });
-      const changesReminders = ['mePersonId', 'reminderMode', 'reminderIncludeCommon', 'reminderMinutes']
+      const changesReminders = ['mePersonId', 'includeCommon', 'reminderMode', 'reminderMinutes']
         .some((key) => Object.prototype.hasOwnProperty.call(patch, key));
       if (changesReminders) await applyDocumentNotificationPreferences(db, selected.document, next);
       else await saveDocumentPreferences(db, next);

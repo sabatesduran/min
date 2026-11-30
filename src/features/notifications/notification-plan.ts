@@ -1,5 +1,6 @@
 import type { DocumentPreferences, SharedDocument, Task } from '@/domain/models';
 import { personIdsForTask, taskStartMs } from '@/domain/time';
+import { unifyPreferences } from '@/domain/preferences';
 
 export type NotificationGroup = {
   start: number;
@@ -43,8 +44,8 @@ export function preferencesValidForDocument(
   const followingPersonId = preferences.followingPersonId && personIds.has(preferences.followingPersonId)
     ? preferences.followingPersonId
     : null;
-  if (mePersonId) return { ...preferences, mePersonId, followingPersonId };
-  return {
+  if (mePersonId) return unifyPreferences({ ...preferences, mePersonId, followingPersonId });
+  return unifyPreferences({
     ...preferences,
     mePersonId: null,
     followingPersonId,
@@ -52,5 +53,5 @@ export function preferencesValidForDocument(
     liveMode: preferences.liveMode === 'mine' ? 'off' : preferences.liveMode,
     reminderMode: preferences.reminderMode === 'mine' ? 'off' : preferences.reminderMode,
     reminderMinutes: preferences.reminderMode === 'mine' ? null : preferences.reminderMinutes,
-  };
+  });
 }

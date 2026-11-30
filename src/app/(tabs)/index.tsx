@@ -181,8 +181,8 @@ export default function NowScreen() {
           <MinText variant="metadata" style={{ color: colors.secondary }}>{subtitle}</MinText>
         </View>
         <View style={styles.headingActions}>
-          {editable ? <IconButton icon="edit" label="Prepara l’agenda" onPress={() => router.push('/editor')} /> : null}
           <IconButton icon="settings" label="Configura la meva vista" onPress={() => router.push('/now-preferences')} />
+          <IconButton icon="more" label="Accions de l’esdeveniment" onPress={() => router.push('/document-actions')} />
         </View>
       </View>
 

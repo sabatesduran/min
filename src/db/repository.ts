@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { unifyPreferences } from '@/domain/preferences';
 
 import { contentHash } from '@/domain/canonical';
 import type {
@@ -315,7 +316,7 @@ export async function getDocumentPreferences(db: SQLiteDatabase, documentId: str
       reminderMinutes: null,
     };
   }
-  return {
+  return unifyPreferences({
     documentId,
     mePersonId: row.me_person_id,
     filter: row.filter,
@@ -326,7 +327,7 @@ export async function getDocumentPreferences(db: SQLiteDatabase, documentId: str
     reminderMode: row.reminder_mode,
     reminderIncludeCommon: Boolean(row.reminder_include_common),
     reminderMinutes: row.reminder_minutes,
-  };
+  });
 }
 
 export async function saveDocumentPreferences(db: SQLiteDatabase, preferences: DocumentPreferences): Promise<void> {
