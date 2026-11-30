@@ -50,5 +50,7 @@ export function preferencesValidForDocument(
     mePersonId: null,
     followingPersonId,
     filter: 'all',
+    // A revision that drops the chosen person must not start covering every task on its own.
+    ...(preferences.mePersonId ? { liveMode: 'off' as const, reminderMode: 'off' as const } : {}),
   });
 }

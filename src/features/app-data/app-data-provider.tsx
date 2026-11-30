@@ -10,6 +10,7 @@ import {
   duplicateDocument as duplicateDocumentRecord,
   getAppPreferences,
   getDocumentPreferences,
+  listDocumentsWithOutdatedReminderScope,
   listDocuments,
   publishDraft as publishDraftRecord,
   saveAppPreferences,
@@ -84,12 +85,24 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     await clearDemoDocuments(db);
   }, [db]);
 
+  // Reminders scheduled before the single task filter keep their old scope until they are replaced.
+  const rescheduleOutdatedReminders = useCallback(async () => {
+    const outdated = new Set(await listDocumentsWithOutdatedReminderScope(db).catch(() => []));
+    if (!outdated.size) return;
+    const stored = (await listDocuments(db)).filter((item) => outdated.has(item.document.documentId));
+    await Promise.allSettled(stored.map(async ({ document }) => {
+      const preferences = preferencesValidForDocument(document, await getDocumentPreferences(db, document.documentId));
+      await applyDocumentNotificationPreferences(db, document, preferences);
+    }));
+  }, [db]);
+
   useEffect(() => {
     // SQLite hydration is asynchronous; this effect only starts the initial read.
     void removeDemoDocuments()
+      .then(rescheduleOutdatedReminders)
       .then(refresh)
       .catch(() => setLoading(false));
-  }, [refresh, removeDemoDocuments]);
+  }, [refresh, removeDemoDocuments, rescheduleOutdatedReminders]);
 
   useEffect(() => {
     void syncNativeGlance(db, selected?.document ?? null, documentPreferences, now).catch(() => {
