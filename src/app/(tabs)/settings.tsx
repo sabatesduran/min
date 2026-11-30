@@ -94,7 +94,7 @@ export default function SettingsScreen() {
 
   const changeReminderMode = (reminderMode: DocumentPreferences['reminderMode']) => {
     if (reminderMode === 'mine' && !documentPreferences?.mePersonId) {
-      router.push({ pathname: '/active-selector', params: { mode: 'person', enable: 'reminders' } });
+      router.push({ pathname: '/person-picker', params: { enable: 'reminders' } });
       return;
     }
     void applyPreferences({
@@ -105,7 +105,7 @@ export default function SettingsScreen() {
 
   const changeLiveMode = (liveMode: DocumentPreferences['liveMode']) => {
     if (liveMode === 'mine' && !documentPreferences?.mePersonId) {
-      router.push({ pathname: '/active-selector', params: { mode: 'person', enable: 'live' } });
+      router.push({ pathname: '/person-picker', params: { enable: 'live' } });
       return;
     }
     void applyPreferences({ liveMode });
@@ -156,7 +156,7 @@ export default function SettingsScreen() {
             <MinText style={{ color: colors.secondary }}>
               {document.people.find((person) => person.id === documentPreferences.mePersonId)?.name ?? 'Encara no has indicat qui ets.'}
             </MinText>
-            <Button label="Canvia qui soc" icon="person" variant="secondary" onPress={() => router.push('/active-selector?mode=person')} />
+            <Button label="Canvia qui soc" icon="person" variant="secondary" onPress={() => router.push('/person-picker')} />
           </View>
 
           <View style={styles.section}>

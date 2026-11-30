@@ -46,7 +46,7 @@ export default function EventsScreen() {
   };
   const open = async (documentId: string) => {
     await selectDocument(documentId);
-    router.replace('/(tabs)');
+    router.navigate('/(tabs)');
   };
   const manage = async (documentId: string) => {
     await selectDocument(documentId);
@@ -56,14 +56,10 @@ export default function EventsScreen() {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <Image source={require('../../assets/images/logo-transparent.png')} resizeMode="contain" style={styles.logo} accessibilityLabel="min" />
-        <View style={styles.topActions}>
-          {selectedDocumentId ? <Button label={largeText ? 'Torna' : 'Torna a l’esdeveniment'} accessibilityLabel="Torna a l’esdeveniment" icon="back" variant="quiet" onPress={() => router.replace('/(tabs)')} style={styles.returnButton} /> : null}
-          {!selectedDocumentId ? <IconButton icon="settings" label="Preferències" onPress={() => router.push('/(tabs)/settings')} /> : null}
-        </View>
+        <Image source={require('../../../assets/images/logo-transparent.png')} resizeMode="contain" style={styles.logo} accessibilityLabel="min" />
       </View>
       <MinText variant="hero">Esdeveniments</MinText>
-      <MinText style={[styles.lead, { color: colors.secondary }]}>Obre el minut a minut que necessites o prepara’n un de nou.</MinText>
+      <MinText style={[styles.lead, { color: colors.secondary }]}>Toca un esdeveniment per obrir-lo, o prepara’n un de nou.</MinText>
 
       <View style={[styles.actions, fontScale > 1.3 && styles.actionsLarge]}>
         <Button label="Prepara" accessibilityLabel="Prepara un esdeveniment" icon="add" onPress={() => router.push('/create-event')} style={fontScale <= 1.3 ? styles.action : undefined} />
@@ -129,8 +125,6 @@ export default function EventsScreen() {
 const styles = StyleSheet.create({
   topBar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.x3, marginBottom: spacing.x4 },
   logo: { width: 72, height: 42 },
-  topActions: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: spacing.x2 },
-  returnButton: { flexShrink: 1, paddingHorizontal: spacing.x3 },
   lead: { marginTop: spacing.x2 },
   actions: { flexDirection: 'row', gap: spacing.x2, marginTop: spacing.x5 },
   actionsLarge: { flexDirection: 'column' },

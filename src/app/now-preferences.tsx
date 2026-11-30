@@ -48,14 +48,14 @@ export default function NowPreferencesScreen() {
   });
   const togglePersonal = (enabled: boolean) => {
     if (enabled && !me) {
-      router.push({ pathname: '/active-selector', params: { mode: 'person', enable: 'personal' } });
+      router.push({ pathname: '/person-picker', params: { enable: 'personal' } });
       return;
     }
     void apply({ filter: enabled ? 'mine' : 'all' });
   };
   const toggleReminders = (enabled: boolean) => {
     if (enabled && !me) {
-      router.push({ pathname: '/active-selector', params: { mode: 'person', enable: 'reminders' } });
+      router.push({ pathname: '/person-picker', params: { enable: 'reminders' } });
       return;
     }
     void apply({
@@ -66,7 +66,7 @@ export default function NowPreferencesScreen() {
   };
   const toggleLive = (enabled: boolean) => {
     if (enabled && !me) {
-      router.push({ pathname: '/active-selector', params: { mode: 'person', enable: 'live' } });
+      router.push({ pathname: '/person-picker', params: { enable: 'live' } });
       return;
     }
     void apply({ liveMode: enabled ? 'mine' : 'off', liveIncludeCommon: documentPreferences.includeCommon });
@@ -84,7 +84,7 @@ export default function NowPreferencesScreen() {
             <MinText style={styles.strong}>{me?.name ?? 'Encara no ho has indicat'}</MinText>
             <MinText variant="metadata" style={{ color: colors.secondary }}>{me ? 'Pots filtrar l’agenda per veure només el que et toca.' : 'Tria el teu nom per personalitzar Ara.'}</MinText>
           </View>
-          <Button label={me ? 'Canvia' : 'Tria'} accessibilityLabel={me ? 'Canvia qui soc' : 'Tria qui soc'} icon="person" variant="secondary" onPress={() => router.push('/active-selector?mode=person')} style={styles.compactButton} />
+          <Button label={me ? 'Canvia' : 'Tria'} accessibilityLabel={me ? 'Canvia qui soc' : 'Tria qui soc'} icon="person" variant="secondary" onPress={() => router.push('/person-picker')} style={styles.compactButton} />
         </Card>
       </View>
 

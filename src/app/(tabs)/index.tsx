@@ -155,7 +155,7 @@ export default function NowScreen() {
 
   const changeFilter = async (filter: 'all' | 'mine') => {
     if (filter === 'mine' && !me) {
-      router.push('/active-selector?mode=person&enable=personal');
+      router.push('/person-picker?enable=personal');
       return;
     }
     requestAnchor(false, true);
