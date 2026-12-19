@@ -3,7 +3,7 @@ import { Alert, Image, Pressable, StyleSheet, useWindowDimensions, View } from '
 import { router } from 'expo-router';
 
 import { eventStatus, formatDateTime } from '@/domain/time';
-import { documentOriginLabel } from '@/domain/permissions';
+import { canEditDocument, documentOriginLabel } from '@/domain/permissions';
 import { useAppData } from '@/features/app-data/app-data-provider';
 import { pickDocumentUri } from '@/features/sharing/pick-document';
 import { useNow } from '@/features/time/use-now';
@@ -46,7 +46,7 @@ export default function EventsScreen() {
   };
   const open = async (documentId: string) => {
     await selectDocument(documentId);
-    router.replace('/(tabs)');
+    router.navigate('/(tabs)');
   };
   const manage = async (documentId: string) => {
     await selectDocument(documentId);
@@ -56,14 +56,10 @@ export default function EventsScreen() {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <Image source={require('../../assets/images/logo-transparent.png')} resizeMode="contain" style={styles.logo} accessibilityLabel="min" />
-        <View style={styles.topActions}>
-          {selectedDocumentId ? <Button label={largeText ? 'Torna' : 'Torna a l’esdeveniment'} accessibilityLabel="Torna a l’esdeveniment" icon="back" variant="quiet" onPress={() => router.replace('/(tabs)')} style={styles.returnButton} /> : null}
-          {!selectedDocumentId ? <IconButton icon="settings" label="Preferències" onPress={() => router.push('/(tabs)/settings')} /> : null}
-        </View>
+        <Image source={require('../../../assets/images/logo-transparent.png')} resizeMode="contain" style={styles.logo} accessibilityLabel="min" />
       </View>
       <MinText variant="hero">Esdeveniments</MinText>
-      <MinText style={[styles.lead, { color: colors.secondary }]}>Obre el minut a minut que necessites o prepara’n un de nou.</MinText>
+      <MinText style={[styles.lead, { color: colors.secondary }]}>Toca un esdeveniment per obrir-lo, o prepara’n un de nou.</MinText>
 
       <View style={[styles.actions, fontScale > 1.3 && styles.actionsLarge]}>
         <Button label="Prepara" accessibilityLabel="Prepara un esdeveniment" icon="add" onPress={() => router.push('/create-event')} style={fontScale <= 1.3 ? styles.action : undefined} />
@@ -112,7 +108,12 @@ export default function EventsScreen() {
                         {item.favorite ? <MinIcon name="star" size={17} color={colors.brand} /> : null}
                       </View>
                     </View>
-                    <MinText variant="caption" style={{ color: colors.secondary }}>{documentOriginLabel(item)} · V{document.revision}</MinText>
+                    <View style={styles.originRow}>
+                      <MinText variant="caption" style={[styles.badge, { backgroundColor: canEditDocument(item) ? colors.successSoft : colors.surface, color: canEditDocument(item) ? colors.success : colors.secondary }]}>
+                        {canEditDocument(item) ? 'Editable' : 'Només lectura'}
+                      </MinText>
+                      <MinText variant="caption" style={{ color: colors.secondary }}>{documentOriginLabel(item)} · V{document.revision}</MinText>
+                    </View>
                   </Pressable>
                   <View style={styles.manageAction}><IconButton icon="more" label={`Gestiona ${document.event.title}`} onPress={() => manage(document.documentId)} /></View>
                 </Card>
@@ -129,8 +130,6 @@ export default function EventsScreen() {
 const styles = StyleSheet.create({
   topBar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.x3, marginBottom: spacing.x4 },
   logo: { width: 72, height: 42 },
-  topActions: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: spacing.x2 },
-  returnButton: { flexShrink: 1, paddingHorizontal: spacing.x3 },
   lead: { marginTop: spacing.x2 },
   actions: { flexDirection: 'row', gap: spacing.x2, marginTop: spacing.x5 },
   actionsLarge: { flexDirection: 'column' },
@@ -141,6 +140,7 @@ const styles = StyleSheet.create({
   cardMain: { padding: spacing.x4, paddingRight: 76, gap: spacing.x2 },
   pressed: { opacity: 0.68 },
   cardHead: { gap: spacing.x1 },
+  originRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.x2 },
   manageAction: { position: 'absolute', top: spacing.x3, right: spacing.x3 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.x2 },
   metaStacked: { flexDirection: 'column', alignItems: 'flex-start' },

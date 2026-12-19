@@ -67,10 +67,9 @@ function Navigator() {
         }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="events" />
         <Stack.Screen name="create-event" options={{ presentation: 'modal' }} />
         <Stack.Screen name="ai-assistant" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="active-selector" options={{ presentation: 'formSheet', sheetGrabberVisible: true }} />
+        <Stack.Screen name="person-picker" options={{ presentation: 'formSheet', sheetGrabberVisible: true }} />
         <Stack.Screen name="now-preferences" options={{ presentation: 'formSheet', sheetGrabberVisible: true }} />
         <Stack.Screen name="data-management" />
         <Stack.Screen name="revisions/index" />

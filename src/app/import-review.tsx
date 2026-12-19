@@ -83,7 +83,7 @@ export default function ImportReviewScreen() {
         await selectDocument(document.documentId);
         router.replace('/revisions');
       } else if (assessment.kind === 'new' && document.people.length) {
-        router.replace({ pathname: '/active-selector', params: { mode: 'person', after: 'now', required: '1' } });
+        router.replace({ pathname: '/person-picker', params: { after: 'now', required: '1' } });
       } else {
         Alert.alert(
           'Còpia actualitzada',
